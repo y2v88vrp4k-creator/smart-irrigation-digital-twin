@@ -1,0 +1,5 @@
+services:
+  zhiguan-yun:
+    build: .
+    ports:
+      - "5000:5000"
