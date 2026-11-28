@@ -1,64 +1,72 @@
-from datetime import datetime, timezone
+"""Rule-based irrigation estimates for a classroom/demo prototype.
+
+This is deliberately a transparent heuristic, not a crop-specific agronomic
+recommendation. Calibrate thresholds and water volumes with local field data
+before using it to control real irrigation equipment.
+"""
 
 CROP_RULES = {
-    "wheat": {"target": 72, "min": 58, "et_base": 4.2},
-    "corn": {"target": 75, "min": 62, "et_base": 5.0},
-    "rice": {"target": 82, "min": 70, "et_base": 5.8},
-    "vegetable": {"target": 70, "min": 55, "et_base": 4.8},
+    "wheat": {"target": 72.0, "min": 58.0, "et_base": 4.2},
+    "corn": {"target": 75.0, "min": 62.0, "et_base": 5.0},
+    "rice": {"target": 82.0, "min": 70.0, "et_base": 5.8},
+    "vegetable": {"target": 70.0, "min": 55.0, "et_base": 4.8},
 }
+DEFAULT_WEATHER = {"temperature": 25.0, "humidity": 55.0, "rain": 0.0}
 
 
 def estimate_need(field, weather=None):
-    """Estimate irrigation water (liters) and water duration."""
-    weather = weather or {"temperature": 25, "humidity": 55, "rain": 0}
-    crop = CROP_RULES.get(field["crop"], CROP_RULES["vegetable"])
-    soil_mo = float(field["soil_mo"])
+    """Return estimated irrigation liters and run time in seconds."""
+    weather = {**DEFAULT_WEATHER, **(weather or {})}
+    crop = CROP_RULES.get(field.get("crop"), CROP_RULES["vegetable"])
+    soil_mo = min(100.0, max(0.0, float(field["soil_mo"])))
 
-    temperature_factor = max(0.7, float(weather["temperature"] - 15) * 0.035 + 1)
-    humidity_factor = max(0.75, 1.15 - float(weather["humidity"] - 40) * 0.004)
-    rainfall = max(0, float(weather["rain"]))
-
+    temperature_factor = max(0.7, (float(weather["temperature"]) - 15) * 0.035 + 1)
+    humidity_factor = max(0.75, 1.15 - (float(weather["humidity"]) - 40) * 0.004)
+    rainfall = max(0.0, float(weather["rain"]))
     deficit_ratio = max(0.0, (crop["target"] - soil_mo) / 100)
-    need = crop["et_base"] * temperature_factor * humidity_factor * 12
-    need *= deficit_ratio * 2.2
-    need = max(0, need - rainfall * 3)
 
-    duration = round(need / max(field.get("flow", 1.5), 0.1) * 60)
-    return round(need, 1), int(min(duration, 3600))
+    need = crop["et_base"] * temperature_factor * humidity_factor * 12
+    need = max(0.0, need * deficit_ratio * 2.2 - rainfall * 3)
+    flow_lpm = max(float(field.get("flow", 1.5)), 0.1)
+    duration = min(3600, round(need / flow_lpm * 60))
+    return round(need, 1), int(duration)
 
 
 def generate_schedule(fields, weather=None, channel_capacity=5.0):
-    """Prioritize fields by urgency and share channel capacity fairly."""
+    """Prioritize urgent fields and allocate a shared channel flow budget."""
+    capacity = max(0.0, float(channel_capacity))
     schedule = []
     for field in fields:
-        crop = CROP_RULES.get(field["crop"], CROP_RULES["vegetable"])
+        crop = CROP_RULES.get(field.get("crop"), CROP_RULES["vegetable"])
+        soil_mo = min(100.0, max(0.0, float(field["soil_mo"])))
         need, duration = estimate_need(field, weather)
-        urgency = max(0, crop["min"] - field["soil_mo"])
-        deficit = max(0, crop["target"] - field["soil_mo"])
         schedule.append({
             **field,
             "need_liters": need,
             "duration_seconds": duration,
-            "urgency": urgency,
-            "deficit": deficit,
-            "status": "灌溉中" if need > 0 else "土壤适宜",
+            "urgency": max(0.0, crop["min"] - soil_mo),
+            "deficit": max(0.0, crop["target"] - soil_mo),
+            "status": "建议灌溉" if need > 0 else "土壤适宜",
+            "allocated_lpm": 0.0,
         })
 
     schedule.sort(key=lambda item: (item["urgency"], item["deficit"]), reverse=True)
-    remaining = channel_capacity
+    remaining = capacity
     for item in schedule:
-        allocated = min(remaining, max(item["need_liters"] / 12, 0.5) if item["need_liters"] > 0 else 0)
+        if item["need_liters"] <= 0 or remaining <= 0:
+            continue
+        requested_lpm = item["need_liters"] * 60 / max(item["duration_seconds"], 1)
+        allocated = min(remaining, requested_lpm)
         item["allocated_lpm"] = round(allocated, 2)
-        remaining = max(0, remaining - allocated)
+        remaining = max(0.0, remaining - allocated)
     return schedule
 
 
 def detect_alerts(field):
-    crop = CROP_RULES.get(field["crop"], CROP_RULES["vegetable"])
-    alerts = []
+    crop = CROP_RULES.get(field.get("crop"), CROP_RULES["vegetable"])
     soil_mo = float(field["soil_mo"])
     water_level = float(field.get("water_level", 50))
-
+    alerts = []
     if soil_mo < crop["min"]:
         alerts.append({"level": "danger", "text": "土壤严重缺水"})
     elif soil_mo < crop["target"]:
@@ -75,6 +83,8 @@ def detect_alerts(field):
 
 
 def savings_metrics(traditional_liters, smart_liters):
-    saved = max(0, traditional_liters - smart_liters)
-    rate = saved / traditional_liters * 100 if traditional_liters else 0
+    traditional = max(0.0, float(traditional_liters))
+    smart = max(0.0, float(smart_liters))
+    saved = max(0.0, traditional - smart)
+    rate = saved / traditional * 100 if traditional else 0.0
     return {"saved_liters": round(saved, 1), "saving_rate": round(rate, 1)}

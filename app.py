@@ -6,78 +6,119 @@ from irrigation import CROP_RULES, generate_schedule, detect_alerts, savings_met
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
 
-fields = [
-    {"id": "field-1", "name": "1号田块", "crop": "wheat", "soil_mo": 52, "soil_temp": 23.5, "water_level": 68, "battery": 92, "offline": False, "flow": 1.5},
-    {"id": "field-2", "name": "2号田块", "crop": "corn", "soil_mo": 74, "soil_temp": 24.1, "water_level": 64, "battery": 86, "offline": False, "flow": 1.8},
-    {"id": "field-3", "name": "3号田块", "crop": "vegetable", "soil_mo": 84, "soil_temp": 22.8, "water_level": 71, "battery": 79, "offline": False, "flow": 1.4},
+INITIAL_FIELDS = [
+    {"id": "field-1", "name": "1号田块", "crop": "wheat", "soil_mo": 52.0, "soil_temp": 23.5, "water_level": 68.0, "battery": 92, "offline": False, "flow": 1.5},
+    {"id": "field-2", "name": "2号田块", "crop": "corn", "soil_mo": 74.0, "soil_temp": 24.1, "water_level": 64.0, "battery": 86, "offline": False, "flow": 1.8},
+    {"id": "field-3", "name": "3号田块", "crop": "vegetable", "soil_mo": 84.0, "soil_temp": 22.8, "water_level": 71.0, "battery": 79, "offline": False, "flow": 1.4},
 ]
-weather = {"temperature": 27, "humidity": 48, "rain": 0}
+INITIAL_WEATHER = {"temperature": 27.0, "humidity": 48.0, "rain": 0.0}
+fields = [field.copy() for field in INITIAL_FIELDS]
+weather = INITIAL_WEATHER.copy()
 execution = {"active_field": None, "smart_liters": 0.0, "traditional_liters": 0.0}
+
+
+def numeric_payload(data, limits):
+    values = {}
+    for key, (low, high) in limits.items():
+        if key in data:
+            try:
+                value = float(data[key])
+            except (TypeError, ValueError):
+                raise ValueError(f"{key} 必须是数字")
+            if not low <= value <= high:
+                raise ValueError(f"{key} 超出允许范围 {low}–{high}")
+            values[key] = value
+    return values
+
 
 @app.get("/")
 def index():
     return render_template("index.html", crops=CROP_RULES)
 
+
 @app.get("/api/state")
 def state():
-    schedule = generate_schedule(fields, weather)
-    all_alerts = {}
-    for field in fields:
-        all_alerts[field["id"]] = detect_alerts(field)
+    alerts = {field["id"]: detect_alerts(field) for field in fields}
     return jsonify({
         "fields": fields,
         "weather": weather,
-        "schedule": schedule,
-        "alerts": all_alerts,
-        "savings": savings_metrics(execution["traditional_liters"] or 50, execution["smart_liters"]),
+        "schedule": generate_schedule(fields, weather),
+        "alerts": alerts,
+        "savings": savings_metrics(execution["traditional_liters"], execution["smart_liters"]),
         "execution": execution,
     })
+
 
 @app.post("/api/telemetry")
 def telemetry():
     data = request.get_json(silent=True) or {}
-    field_id = data.get("field_id")
-    field = next((item for item in fields if item["id"] == field_id), None)
+    field = next((item for item in fields if item["id"] == data.get("field_id")), None)
     if not field:
         return jsonify({"error": "未知田块"}), 404
-    allowed = {"soil_mo", "soil_temp", "water_level", "battery", "offline"}
-    for key in allowed:
-        if key in data:
-            field[key] = data[key]
+    try:
+        values = numeric_payload(data, {
+            "soil_mo": (0, 100), "soil_temp": (-10, 70),
+            "water_level": (0, 100), "battery": (0, 100),
+        })
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
+    field.update(values)
+    if "offline" in data:
+        field["offline"] = bool(data["offline"])
     field["updated_at"] = int(time.time())
     return jsonify({"ok": True, "field": field})
+
 
 @app.post("/api/weather")
 def update_weather():
     data = request.get_json(silent=True) or {}
-    weather.update({key: float(data[key]) for key in ("temperature", "humidity", "rain") if key in data})
+    try:
+        weather.update(numeric_payload(data, {
+            "temperature": (-20, 60), "humidity": (0, 100), "rain": (0, 500),
+        }))
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
     return jsonify({"ok": True, "weather": weather})
+
 
 @app.post("/api/execute/<field_id>")
 def execute(field_id):
     field = next((item for item in fields if item["id"] == field_id), None)
     if not field:
         return jsonify({"error": "未知田块"}), 404
+    if field.get("offline"):
+        return jsonify({"error": "传感器离线，已阻止灌溉"}), 409
     schedule = generate_schedule([field], weather)[0]
     liters = schedule["need_liters"]
-    field["soil_mo"] = min(100, field["soil_mo"] + liters * 0.9)
+    if liters <= 0:
+        return jsonify({"ok": True, "field": field, "liters": 0, "message": "当前无需灌溉"})
+    # Prototype-only simulated response. Replace with calibrated sensor feedback
+    # and a fail-safe actuator driver before connecting any physical pump/valve.
+    field["soil_mo"] = round(min(100.0, field["soil_mo"] + liters * 0.9), 1)
+    field["updated_at"] = int(time.time())
     execution["active_field"] = field_id
     execution["smart_liters"] += liters
     execution["traditional_liters"] += liters * 1.28
     return jsonify({"ok": True, "field": field, "liters": liters})
 
+
 @app.post("/api/simulate")
 def simulate():
     for field in fields:
-        field["soil_mo"] = max(25, min(96, field["soil_mo"] + random.uniform(-4.5, 1.5)))
+        field["soil_mo"] = round(max(25, min(96, field["soil_mo"] + random.uniform(-4.5, 1.5))), 1)
         field["soil_temp"] = round(max(10, min(38, field["soil_temp"] + random.uniform(-0.8, 0.8))), 1)
         field["water_level"] = round(max(10, min(95, field["water_level"] + random.uniform(-2, 2))), 1)
     return jsonify({"ok": True, "fields": fields})
 
+
 @app.post("/api/reset")
 def reset():
+    fields[:] = [field.copy() for field in INITIAL_FIELDS]
+    weather.clear()
+    weather.update(INITIAL_WEATHER)
     execution.update({"active_field": None, "smart_liters": 0.0, "traditional_liters": 0.0})
     return jsonify({"ok": True})
 
+
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="127.0.0.1", port=5000, debug=False)
