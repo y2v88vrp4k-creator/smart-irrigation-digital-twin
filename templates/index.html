@@ -5,16 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>智灌云｜智慧灌溉数字孪生系统</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/extra.css">
 </head>
 <body>
   <header>
-    <div>
-      <span class="brand-mark">智</span>
-      <div><h1>智灌云</h1><p>作物需水驱动的智慧灌溉数字孪生平台</p></div>
-    </div>
+    <div><span class="brand-mark">智</span><div><h1>智灌云</h1><p>作物需水驱动的智慧灌溉数字孪生平台</p></div></div>
     <button id="simulate">模拟田间变化</button>
   </header>
-
   <main>
     <aside class="panel controls">
       <h2>运行控制</h2>
@@ -22,43 +19,27 @@
       <input id="temperature" type="range" min="10" max="45" value="27">
       <label>空气湿度 <span id="humidityValue">48%</span></label>
       <input id="humidity" type="range" min="20" max="100" value="48">
-      <label>降雨量 <span id="rainValue">0 mm</span></label>
+      <label>当前降雨 <span id="rainValue">0 mm</span></label>
       <input id="rain" type="range" min="0" max="30" value="0">
+      <label>预报降雨 <span id="forecastValue">0 mm</span></label>
+      <input id="forecastRain" type="range" min="0" max="50" value="0">
       <button id="updateWeather" class="primary">更新气象数据</button>
       <button id="reset" class="secondary">重置实验数据</button>
-
-      <h2>灌溉建议</h2>
-      <div id="schedule"></div>
+      <h2>灌溉建议</h2><div id="schedule"></div>
     </aside>
-
     <section class="twin">
-      <div class="twin-header">
-        <h2>灌区数字孪生</h2>
-        <span class="online"><i></i> 系统在线</span>
-      </div>
-      <div class="scene">
-        <div class="channel"><div class="flow"></div></div>
-        <div class="gate gate-a"></div>
-        <div class="gate gate-b"></div>
-        <div class="gate gate-c"></div>
-        <div id="fields" class="fields"></div>
-      </div>
+      <div class="twin-header"><h2>灌区数字孪生</h2><span class="online"><i></i> 系统在线</span></div>
+      <div class="scene"><div class="channel"><div class="flow"></div></div><div class="gate gate-a"></div><div class="gate gate-b"></div><div class="gate gate-c"></div><div id="fields" class="fields"></div></div>
       <div class="legend"><span><i class="dry"></i> 缺水</span><span><i class="normal"></i> 适宜</span><span><i class="wet"></i> 潮湿</span></div>
+      <div id="balanceCards" class="balance-cards"></div>
+      <section class="history-panel"><div class="section-heading"><h2>灌溉历史</h2><a href="/api/history.csv">下载 CSV</a></div><div id="history"></div></section>
     </section>
-
     <aside class="panel insights">
       <h2>运行概览</h2>
-      <div class="metrics">
-        <article><span>智能用水</span><strong id="smartWater">0 L</strong></article>
-        <article><span>传统用水</span><strong id="traditionalWater">50 L</strong></article>
-        <article><span>节水率</span><strong id="savingRate">0%</strong></article>
-      </div>
-      <h2>实时预警</h2>
-      <div id="alerts" class="alerts"><p class="empty">暂无异常</p></div>
+      <div class="metrics"><article><span>智能用水</span><strong id="smartWater">0 L</strong></article><article><span>传统用水</span><strong id="traditionalWater">0 L</strong></article><article><span>节水率</span><strong id="savingRate">0%</strong></article></div>
+      <h2>实时预警</h2><div id="alerts" class="alerts"><p class="empty">暂无异常</p></div>
     </aside>
   </main>
-
-  <div id="toast" class="toast"></div>
-  <script src="/static/app.js"></script>
+  <div id="toast" class="toast"></div><script src="/static/app.js"></script>
 </body>
 </html>
