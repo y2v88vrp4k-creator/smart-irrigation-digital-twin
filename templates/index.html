@@ -3,43 +3,128 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>智灌云｜智慧灌溉数字孪生系统</title>
+  <meta name="theme-color" content="#102b25">
+  <title>智灌云 · 灌区数字孪生</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/extra.css">
 </head>
 <body>
-  <header>
-    <div><span class="brand-mark">智</span><div><h1>智灌云</h1><p>作物需水驱动的智慧灌溉数字孪生平台</p></div></div>
-    <button id="simulate">模拟田间变化</button>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="智灌云首页">
+      <span class="brand-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C11 10 7 14 7 20a9 9 0 0 0 18 0c0-6-4-10-9-17Z"/><path class="brand-leaf" d="M11 21c1 3 3 4 6 4"/></svg></span>
+      <span><b>智灌云</b><small>SMART IRRIGATION TWIN</small></span>
+    </a>
+    <div class="topbar-right"><span class="demo-tag"><i></i> 原型演示模式</span><span class="topbar-divider"></span><span class="updated-label">数据每 5 秒刷新</span><button id="simulate" class="top-action"><span>↻</span> 模拟田间变化</button></div>
   </header>
-  <main>
-    <aside class="panel controls">
-      <h2>运行控制</h2>
-      <label>环境温度 <span id="temperatureValue">27℃</span></label>
-      <input id="temperature" type="range" min="10" max="45" value="27">
-      <label>空气湿度 <span id="humidityValue">48%</span></label>
-      <input id="humidity" type="range" min="20" max="100" value="48">
-      <label>当前降雨 <span id="rainValue">0 mm</span></label>
-      <input id="rain" type="range" min="0" max="30" value="0">
-      <label>预报降雨 <span id="forecastValue">0 mm</span></label>
-      <input id="forecastRain" type="range" min="0" max="50" value="0">
-      <button id="updateWeather" class="primary">更新气象数据</button>
-      <button id="reset" class="secondary">重置实验数据</button>
-      <h2>灌溉建议</h2><div id="schedule"></div>
+
+  <main class="dashboard">
+    <aside class="left-column">
+      <section class="panel control-panel">
+        <div class="panel-heading"><div><span class="eyebrow">CONTROL CENTER</span><h2>运行控制</h2></div><span class="heading-icon">⌁</span></div>
+        <div class="weather-readout"><span class="weather-symbol">☀</span><div><b>试验区气象</b><small>手动设置演示参数</small></div></div>
+        <label class="range-label" for="temperature"><span>环境温度</span><b id="temperatureValue">27℃</b></label>
+        <input id="temperature" type="range" min="10" max="45" value="27">
+        <label class="range-label" for="humidity"><span>空气湿度</span><b id="humidityValue">48%</b></label>
+        <input id="humidity" type="range" min="20" max="100" value="48">
+        <label class="range-label" for="rain"><span>当前降雨</span><b id="rainValue">0 mm</b></label>
+        <input id="rain" type="range" min="0" max="30" value="0">
+        <label class="range-label" for="forecastRain"><span>预报降雨</span><b id="forecastValue">0 mm</b></label>
+        <input id="forecastRain" type="range" min="0" max="50" value="0">
+        <button id="updateWeather" class="button-primary">应用气象参数 <span>→</span></button>
+        <button id="reset" class="button-quiet">恢复初始演示数据</button>
+      </section>
+
+      <section class="panel schedule-panel">
+        <div class="panel-heading"><div><span class="eyebrow">SMART PLAN</span><h2>灌溉建议</h2></div><span class="count-badge" id="planCount">—</span></div>
+        <p class="panel-hint">按缺水紧迫度与渠系供水能力排序</p>
+        <div id="schedule" class="schedule-list"></div>
+      </section>
+      <p class="prototype-note"><span>ⓘ</span> 建议用水量为演示模型估算，实际应用前需结合当地作物与传感器数据校准。</p>
     </aside>
-    <section class="twin">
-      <div class="twin-header"><h2>灌区数字孪生</h2><span class="online"><i></i> 系统在线</span></div>
-      <div class="scene"><div class="channel"><div class="flow"></div></div><div class="gate gate-a"></div><div class="gate gate-b"></div><div class="gate gate-c"></div><div id="fields" class="fields"></div></div>
-      <div class="legend"><span><i class="dry"></i> 缺水</span><span><i class="normal"></i> 适宜</span><span><i class="wet"></i> 潮湿</span></div>
-      <div id="balanceCards" class="balance-cards"></div>
-      <section class="history-panel"><div class="section-heading"><h2>灌溉历史</h2><a href="/api/history.csv">下载 CSV</a></div><div id="history"></div></section>
+
+    <section class="center-column">
+      <section class="panel twin-panel">
+        <div class="twin-toolbar">
+          <div><span class="eyebrow">LIVE DIGITAL TWIN</span><h1>灌区空间模型</h1><p>渠道 · 闸门 · 田块 · 传感器状态</p></div>
+          <div class="twin-tools"><span class="live-state"><i></i> 在线</span><button class="icon-button" id="fitModel" title="重置模型视图" aria-label="重置模型视图">⤢</button></div>
+        </div>
+        <div class="model-wrap">
+          <div class="model-caption"><span>示范灌区 / A 区</span><span>SCENE 01 <i></i> 3D VIEW</span></div>
+          <div class="scene-shell">
+            <svg id="irrigationModel" class="irrigation-model" viewBox="0 0 1000 560" role="img" aria-label="包含主渠道、分水闸和三个农田分区的灌区数字孪生模型">
+              <defs>
+                <linearGradient id="ground" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8e8d8"/><stop offset="1" stop-color="#cbd7c3"/></linearGradient>
+                <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#72b7ae"/><stop offset="1" stop-color="#337f79"/></linearGradient>
+                <linearGradient id="bank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5ad8b"/><stop offset="1" stop-color="#827d66"/></linearGradient>
+                <linearGradient id="fieldA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#91b86b"/><stop offset="1" stop-color="#54804d"/></linearGradient>
+                <linearGradient id="fieldDry" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4c477"/><stop offset="1" stop-color="#a6954c"/></linearGradient>
+                <linearGradient id="fieldWet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#78a99b"/><stop offset="1" stop-color="#47796d"/></linearGradient>
+                <pattern id="cropRows" width="19" height="19" patternTransform="skewY(7)" patternUnits="userSpaceOnUse"><path d="M3 0v22" stroke="#d7e5a2" stroke-opacity=".42" stroke-width="3"/><path d="M9 0v22" stroke="#284f39" stroke-opacity=".18" stroke-width="2"/></pattern>
+                <pattern id="riceRows" width="18" height="18" patternTransform="skewY(7)" patternUnits="userSpaceOnUse"><path d="M2 0v22" stroke="#d5eee0" stroke-opacity=".35" stroke-width="4"/><path d="M9 0v22" stroke="#214f48" stroke-opacity=".2" stroke-width="2"/></pattern>
+                <filter id="softShadow" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#34473b" flood-opacity=".18"/></filter>
+                <filter id="smallShadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#263c32" flood-opacity=".26"/></filter>
+              </defs>
+              <rect width="1000" height="560" fill="url(#ground)"/>
+              <path d="M0 395 1000 285v275H0Z" fill="#d5dfcb" opacity=".55"/>
+              <path d="m42 440 910-99M30 475l910-99M30 510l910-99" stroke="#acbca8" stroke-width="1" stroke-dasharray="5 9" opacity=".48"/>
+              <path d="M66 142 913 62l28 52-850 96Z" fill="url(#bank)" filter="url(#softShadow)"/>
+              <path d="M83 146 907 68l17 31-843 81Z" fill="url(#water)"/>
+              <path class="water-ripple" d="m104 153 790-75" fill="none" stroke="#d0f0df" stroke-width="3" stroke-dasharray="28 22"/>
+              <path d="m60 139 853-81M86 200l856-86" fill="none" stroke="#e9e4ca" stroke-width="5"/>
+              <text x="88" y="128" class="model-small-label">主输水渠</text>
+              <g class="branch-channel"><path d="m260 170 8 62 22 4-9-68Z"/><path d="m527 145 8 82 22-2-9-82Z"/><path d="m793 120 3 82 22-4-3-80Z"/></g>
+              <g class="gate-model" filter="url(#smallShadow)"><g transform="translate(258 154)"><path d="M0 0h25v32H0Z"/><path d="M5 5h15v20H5Z" class="gate-water"/><path d="M-4 0v-8h33v8" class="gate-frame"/><circle cx="12" cy="-12" r="5" class="gate-wheel"/></g><g transform="translate(525 130)"><path d="M0 0h25v32H0Z"/><path d="M5 5h15v20H5Z" class="gate-water"/><path d="M-4 0v-8h33v8" class="gate-frame"/><circle cx="12" cy="-12" r="5" class="gate-wheel"/></g><g transform="translate(791 105)"><path d="M0 0h25v32H0Z"/><path d="M5 5h15v20H5Z" class="gate-water"/><path d="M-4 0v-8h33v8" class="gate-frame"/><circle cx="12" cy="-12" r="5" class="gate-wheel"/></g></g>
+              <g class="parcel" data-field="field-1" tabindex="0" role="button" aria-label="选择1号田块">
+                <polygon class="parcel-shadow" points="84,250 330,227 345,438 96,472"/>
+                <polygon id="parcel-field-1" class="parcel-face" points="93,247 328,227 340,426 101,459"/>
+                <polygon class="parcel-crop" points="93,247 328,227 340,426 101,459"/>
+                <path class="parcel-border" d="M93 247 328 227 340 426 101 459Z"/>
+                <g class="sensor-pin" transform="translate(218 328)"><circle r="15"/><path d="M-5 0h10M0-5v10"/><circle r="3"/></g>
+                <g class="parcel-label" transform="translate(215 390)"><rect x="-69" y="-28" width="138" height="52" rx="10"/><text class="parcel-name" text-anchor="middle" y="-5">1号田块 · 小麦</text><text id="label-field-1" class="parcel-value" text-anchor="middle" y="14">湿度 --%</text></g>
+              </g>
+              <g class="parcel" data-field="field-2" tabindex="0" role="button" aria-label="选择2号田块">
+                <polygon class="parcel-shadow" points="351,224 611,201 615,403 347,438"/>
+                <polygon id="parcel-field-2" class="parcel-face" points="357,222 609,200 613,389 353,426"/>
+                <polygon class="parcel-crop rice" points="357,222 609,200 613,389 353,426"/>
+                <path class="parcel-border" d="M357 222 609 200 613 389 353 426Z"/>
+                <g class="sensor-pin" transform="translate(486 312)"><circle r="15"/><path d="M-5 0h10M0-5v10"/><circle r="3"/></g>
+                <g class="parcel-label" transform="translate(485 368)"><rect x="-69" y="-28" width="138" height="52" rx="10"/><text class="parcel-name" text-anchor="middle" y="-5">2号田块 · 玉米</text><text id="label-field-2" class="parcel-value" text-anchor="middle" y="14">湿度 --%</text></g>
+              </g>
+              <g class="parcel" data-field="field-3" tabindex="0" role="button" aria-label="选择3号田块">
+                <polygon class="parcel-shadow" points="630,200 911,172 911,368 619,403"/>
+                <polygon id="parcel-field-3" class="parcel-face" points="635,197 908,169 907,352 620,389"/>
+                <polygon class="parcel-crop" points="635,197 908,169 907,352 620,389Z"/>
+                <path class="parcel-border" d="M635 197 908 169 907 352 620 389Z"/>
+                <g class="sensor-pin" transform="translate(766 285)"><circle r="15"/><path d="M-5 0h10M0-5v10"/><circle r="3"/></g>
+                <g class="parcel-label" transform="translate(764 337)"><rect x="-69" y="-28" width="138" height="52" rx="10"/><text class="parcel-name" text-anchor="middle" y="-5">3号田块 · 蔬菜</text><text id="label-field-3" class="parcel-value" text-anchor="middle" y="14">湿度 --%</text></g>
+              </g>
+              <g class="pump-model" transform="translate(47 167)" filter="url(#smallShadow)"><ellipse cx="0" cy="19" rx="31" ry="8"/><rect x="-25" y="-9" width="48" height="27" rx="7"/><circle cx="-3" cy="4" r="10"/><path d="M-3-4v16M-11 4h16"/><path d="M22-1h12v13H22"/><rect x="-20" y="-16" width="18" height="7" rx="2"/></g>
+              <g class="north-mark" transform="translate(949 205)"><path d="M0 20V-9m0 0-7 12m7-12 7 12"/><text x="0" y="35" text-anchor="middle">N</text></g>
+            </svg>
+            <div class="scene-controls"><button id="zoomOut" aria-label="缩小模型">−</button><span id="zoomLabel">100%</span><button id="zoomIn" aria-label="放大模型">+</button></div>
+            <div class="scale-label"><span></span> 示意尺度 · 非测绘成果</div>
+          </div>
+          <div class="model-legend"><span><i class="legend-dot dot-channel"></i>输水渠道</span><span><i class="legend-dot dot-field"></i>农田分区</span><span><i class="legend-dot dot-sensor"></i>传感器节点</span><span class="model-hint">点击田块查看状态</span></div>
+        </div>
+      </section>
+      <section class="panel balance-panel"><div class="section-heading"><div><span class="eyebrow">CROP WATER BALANCE</span><h2>作物需水分析</h2></div><span class="section-unit">估算值 · 仅供演示</span></div><div id="balanceCards" class="balance-cards"></div></section>
+      <section class="panel history-panel"><div class="section-heading"><div><span class="eyebrow">OPERATION LOG</span><h2>灌溉记录</h2></div><a class="download-link" href="/api/history.csv">导出 CSV <span>↓</span></a></div><div id="history"></div></section>
     </section>
-    <aside class="panel insights">
-      <h2>运行概览</h2>
-      <div class="metrics"><article><span>智能用水</span><strong id="smartWater">0 L</strong></article><article><span>传统用水</span><strong id="traditionalWater">0 L</strong></article><article><span>节水率</span><strong id="savingRate">0%</strong></article></div>
-      <h2>实时预警</h2><div id="alerts" class="alerts"><p class="empty">暂无异常</p></div>
+
+    <aside class="right-column">
+      <section class="panel overview-panel"><div class="panel-heading"><div><span class="eyebrow">WATER OVERVIEW</span><h2>用水概览</h2></div><span class="heading-icon">◒</span></div>
+        <article class="water-total"><span class="metric-caption">智能灌溉用水</span><strong id="smartWater">0.0 <small>L</small></strong><div class="metric-foot"><span class="metric-mark"></span>数字孪生模拟统计</div></article>
+        <div class="comparison"><div><span>传统方式估算</span><b id="traditionalWater">0.0 L</b></div><div class="saving-box"><span>模拟节水率</span><b id="savingRate">0%</b></div></div>
+      </section>
+      <section class="panel alerts-panel"><div class="panel-heading"><div><span class="eyebrow">SYSTEM HEALTH</span><h2>实时预警</h2></div><span class="alert-count" id="alertCount">0</span></div><div id="alerts" class="alerts"><p class="empty">正在读取监测数据…</p></div></section>
+      <section class="panel status-panel"><div class="panel-heading"><div><span class="eyebrow">FIELD STATUS</span><h2>田块监测</h2></div></div><div id="fieldStatus" class="field-status-list"></div></section>
+      <div class="safety-callout"><span>!</span><p><b>安全提示</b><br>当前灌溉按钮仅模拟执行，不会驱动真实水泵或阀门。</p></div>
     </aside>
   </main>
-  <div id="toast" class="toast"></div><script src="/static/app.js"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
 </body>
 </html>
